@@ -122,8 +122,11 @@ class ExplorationState(GameState):
         if self.game_engine.is_encounter():
             next_state = CombatState(self.game_engine)
             #self.game_engine.enemy = random.choice(self.game_engine.monsters)
-            response += f"\n\nAs you enter the {self.game_engine.current_room}, you encounter a {self.game_engine.enemy.name}!"
-            print(f"next state: {next_state}")
+            response += f"\n\nAs you enter the {self.game_engine.map.current_room.name}, you encounter a {self.game_engine.enemy.name}!"
+        elif self.game_engine.map.current_room.name == "Exit":
+            next_state = CompletedState(self.game_engine)
+            response += "\n\nCongratulations! You have successfully escaped the dungeon and completed your adventure!"
+        
         return {
             "game_response": response,
             "next_state": next_state
@@ -242,7 +245,23 @@ class CombatState(GameState):
         return {
             "game_response": response
         }
-    
+class CompletedState(GameState):
+    def __init__(self, game_engine: 'GameEngine'):
+        super().__init__(game_engine)
+        self.available_actions = ["restart"]
+
+    def response_to_command(self, command: str) -> dict:
+        if command == "restart":
+            next_state = NotStartedState(self.game_engine)
+            response = "Game restarted. Type 'start' to begin your adventure!"
+            return {
+                "game_response": "Game complete! Type 'start' to begin a brand new adventure.",
+                "next_state": next_state
+            }
+        else:
+            return {
+                "game_response": "Invalid response, Please type 'restart' to start a new game!"
+            }
 
 class GameOverState(GameState):
     def __init__(self, game_engine: 'GameEngine'):
@@ -346,30 +365,7 @@ class GameEngine:
         self.map.add_room("Armory", armory)
         self.map.add_room("Exit", dungeon_exit)
         self.map.current_room = self.map.get_room("Cell")
-        self.rooms = {
-                    'Cell': {
-                        'description': 'A cold, dark cell. The door is locked.',
-                        'east': "Hallway (locked)",
-                        'item': "key",
-                        },
-                    "Hallway": {
-                        'description': "A dim hallway that leads to a heavy iron gate that acts as a roadblock to the northword path.",
-                        'west': 'cell',
-                        'encounter' : True,
-                        'north': 'Armory',
-                    },
-                    "Armory": {
-                        'description': "A room filled with rusty weapons were a glowing staff beckons you to grab it.",
-                        'south': 'Hallway',
-                        'item': "magic staff",
-                        'encounter' : True,
-                        'east': "Exit",
-                    },
-                    "Exit": {
-                        'description': "A ancient door that is riddled with arcane symbols, it seems to be locked with a magical seal.",
-                        'west': "Armory",
-                    }
-                }
+
         
 
     def __init__(self):
@@ -418,7 +414,7 @@ class GameEngine:
 
     def create_player(self, name: str, character_class: str):
         if character_class == "Warrior":
-            self.player = game.PlayerCharacter(name, character_class, game.Attributes(16, 4, 2))
+            self.player = game.PlayerCharacter(name, character_class, game.Attributes(30, 6, 1))
             self.player.equip_armor(game.Armor("chainmail", "chainmail"))
             self.player.equip_weapon(game.Weapon("longsword", "1d8"))
 
@@ -426,7 +422,7 @@ class GameEngine:
             self.player.learn_skill(power_strike_skill)
 
         elif character_class == "Rogue":
-            self.player = game.PlayerCharacter(name, character_class, game.Attributes(10, 12, 1))
+            self.player = game.PlayerCharacter(name, character_class, game.Attributes(14, 18, 1))
             self.player.equip_armor(game.Armor("leather armor", "leather armor"))
             self.player.equip_weapon(game.Weapon("dagger", "1d4"))
 
@@ -443,7 +439,7 @@ class GameEngine:
 
 
     def get_combat_status(self) -> str:
-        combat_status = f"You are in combat with a {self.enemy.name} in the {self.current_room}.\n\nHealth: {self.enemy.current_health}/{self.enemy.max_health}"
+        combat_status = f"You are in combat with a {self.enemy.name} in the {self.map.current_room.name}.\n\nHealth: {self.enemy.current_health}/{self.enemy.max_health}"
         return combat_status
     
     def get_room_status(self) -> str:
