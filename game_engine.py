@@ -313,7 +313,8 @@ class Map:
                 }  
     def __init__(self):
         self.rooms = {}
-        self.current_room = None
+        self._current_room = None
+        self._player = None
 
     def add_room(self, name: str, room: Room):
         self.rooms[name] = room
@@ -334,6 +335,24 @@ class Map:
             if direction in Map.reverse_direction:
                 to_room = from_room.connections[direction]["room"]
                 to_room.connections[Map.reverse_direction[direction]]["locked"] = False
+
+    @property
+    def current_room(self):
+        return self._current_room
+
+    @current_room.setter
+    def current_room(self, room: Room):
+        if self._player:
+            room.trigger_entry_event(self._player)
+        self._current_room = room
+
+def enter_armory(armory: Room, player: game.PlayerCharacter):
+    if player.character_class == "Mage":
+        armory.description = "a room filled with disfugured trinkets and weapons, with the only noteworthy artifact being a staff with a faint glow buried under rubble"
+    if player.character_class == "Rogue":
+        armory.description = "a room filled with disfugured trinkets and weapons, with the only noteworthy artifact being a cresent shaped dagger being held inside a dusty case"
+    if player.character_class == "Warrior":
+        armory.description = "a room filled with disfugured trinkets and weapons, with the only noteworthy artifact being a surprisingly well kept longsword, with gold trimmings and a ruby encrusted hilt, resting on a mossy pedestal in the center of the room"
 class GameEngine:
     def connect_rooms(self, from_room: 'Room', direction: str, to_room: Room, locked: bool = False):
         from_room.connect(direction, to_room, locked)
