@@ -118,7 +118,7 @@ class Character:
     
     def attack(self, target):
         damage = self.attributes.strength + self.equipments.weapon.get_damage()
-        damage = damage - target.get_armor_value()
+        damage = max(0, damage - target.get_armor_value())
         target.take_damage(damage)
         return damage
 

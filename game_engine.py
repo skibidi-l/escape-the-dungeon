@@ -296,7 +296,7 @@ class Room:
 
     def trigger_entry_event(self, player):
         if self.entry_event:
-            self.entry_event(player)
+            self.entry_event(self, player)
 
 class Direction(Enum):
     NORTH = "north"
@@ -349,10 +349,13 @@ class Map:
 def enter_armory(armory: Room, player: game.PlayerCharacter):
     if player.character_class == "Mage":
         armory.description = "a room filled with disfugured trinkets and weapons, with the only noteworthy artifact being a staff with a faint glow buried under rubble"
+        armory.item = "moderate staff of magiks"
     if player.character_class == "Rogue":
         armory.description = "a room filled with disfugured trinkets and weapons, with the only noteworthy artifact being a cresent shaped dagger being held inside a dusty case"
+        armory.item = "the cresent dagger"
     if player.character_class == "Warrior":
         armory.description = "a room filled with disfugured trinkets and weapons, with the only noteworthy artifact being a surprisingly well kept longsword, with gold trimmings and a ruby encrusted hilt, resting on a mossy pedestal in the center of the room"
+        armory.item = "shackled holy longsword"
 class GameEngine:
     def connect_rooms(self, from_room: 'Room', direction: str, to_room: Room, locked: bool = False):
         from_room.connect(direction, to_room, locked)
@@ -370,7 +373,7 @@ class GameEngine:
         self.current_room = "Cell"
         prison_cell = Room(name="Cell", description="A cold, dark cell. The door is locked.", item='key')
         hallway = Room(name="Hallway", description="A dim hallway that leads to a heavy iron gate that acts as a roadblock to the northword path.", encounter=True)
-        armory = Room(name="Armory", description="A room filled with rusty weapons were a glowing staff beckons you to grab it.", item='magic staff', encounter=True)
+        armory = Room(name="Armory", description="", entry_event=enter_armory, encounter=True)
         dungeon_exit = Room(name="Exit", description="A ancient door that is riddled with arcane symbols, it seems to be locked with a magical seal.")
 
 
@@ -456,6 +459,13 @@ class GameEngine:
             fireball_spell = game.Spell("Fireball", "11d18", 100)
             self.player.learn_spell(fireball_spell)
 
+        else:
+            self.player = game.PlayerCharacter(name, "Warrior", game.Attributes(30, 6, 1))
+            self.player.equip_armor(game.Armor("chainmail", "chainmail"))
+            self.player.equip_weapon(game.Weapon("longsword", "1d8"))
+
+        self.map._player = self.player
+
 
     def get_combat_status(self) -> str:
         combat_status = f"You are in combat with a {self.enemy.name} in the {self.map.current_room.name}.\n\nHealth: {self.enemy.current_health}/{self.enemy.max_health}"
@@ -468,7 +478,11 @@ class GameEngine:
         return room_status
     
     def go_to(self, direction: str) -> str:
-        direction_enum = Direction(direction)
+        try:
+            direction_enum = Direction(direction)
+        except ValueError:
+            return direction + " is not a valid direction. Please choose from north, south, east, or west."
+
         if direction_enum in self.map.current_room.connections:
             if self.map.current_room.connections[direction_enum]["locked"]:
                 response = "The door is locked. You need to find a key to open it."
